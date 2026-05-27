@@ -1,0 +1,68 @@
+{
+  "name": "TurnoBot - Recordatorios",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "cron-recordatorios",
+      "name": "Cron Recordatorios",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT t.id, u.telegram_id, u.nombre, t.fecha, t.hora FROM turnos t INNER JOIN usuarios u ON u.id = t.usuario_id WHERE t.estado = 'reservado';"
+      },
+      "id": "buscar-turnos",
+      "name": "Buscar Turnos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_id }}",
+        "text": "Recordatorio: tienes un turno próximo registrado en TurnoBot."
+      },
+      "id": "telegram-recordatorio",
+      "name": "Enviar Recordatorio",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [800, 300]
+    }
+  ],
+  "connections": {
+    "Cron Recordatorios": {
+      "main": [
+        [
+          {
+            "node": "Buscar Turnos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Turnos": {
+      "main": [
+        [
+          {
+            "node": "Enviar Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

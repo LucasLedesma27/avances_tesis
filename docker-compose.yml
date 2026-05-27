@@ -1,0 +1,75 @@
+services:
+ # postgres:
+   # image: postgres:16-alpine
+   # environment:
+    ##  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tesis123}
+     # POSTGRES_DB: ${POSTGRES_DB:-turnos}
+    # ports:
+     #- "5432:5432"
+    # volumes:
+      # - postgres_data:/var/lib/postgresql/data
+      # - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      # - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    # healthcheck:
+      # test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tesis}"]
+      # interval: 5s
+      # timeout: 5s
+      # retries: 5
+    
+
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://tesis:tesis123@postgres:5432/turnos}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret}
+      N8N_API_KEY: ${N8N_API_KEY:-dev-n8n-key}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@tesis.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+    #depends_on:
+      #postgres:
+        #condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+  n8n:
+    image: n8nio/n8n
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/home/node/workflows:ro
+    environment:
+      - WEBHOOK_URL=${WEBHOOK_URL}
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - BACKEND_URL=http://backend:3000
+      - N8N_API_KEY=${N8N_API_KEY:-dev-n8n-key}
+      # n8n 2.x: permitir {{ $env.BACKEND_URL }} y {{ $env.N8N_API_KEY }} en nodos HTTP
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    depends_on:
+      - backend
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    command: http n8n:5678
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040"
+    profiles:
+      - tunnel
+
+volumes:
+  postgres_data:
+  n8n_data:

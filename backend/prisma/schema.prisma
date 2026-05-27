@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id         Int       @id @default(autoincrement())
+  telegramId BigInt    @unique @map("telegram_id")
+  nombre     String?   @db.VarChar(120)
+  estado     String    @default("idle") @db.VarChar(50)
+  fechaTemp  DateTime? @map("fecha_temp") @db.Date
+  horaTemp   DateTime? @map("hora_temp") @db.Time()
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  turnos     Turno[]
+
+  @@map("usuarios")
+}
+
+model Horario {
+  id        Int      @id @default(autoincrement())
+  hora      DateTime @db.Time()
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("horarios")
+}
+
+model Turno {
+  id            Int      @id @default(autoincrement())
+  usuarioId     Int      @map("usuario_id")
+  fecha         DateTime @db.Date
+  hora          DateTime @db.Time()
+  estado        String   @default("reservado") @db.VarChar(30)
+  observaciones String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([fecha, hora])
+  @@map("turnos")
+}
+
+model HistorialEvento {
+  id         Int      @id @default(autoincrement())
+  telegramId BigInt   @map("telegram_id")
+  evento     String   @db.VarChar(100)
+  detalle    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("historial_eventos")
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  role         String   @default("admin") @db.VarChar(30)
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("admin_users")
+}
+
+
+model ConfiguracionSistema {
+  id        Int      @id @default(autoincrement())
+  clave     String   @unique @db.VarChar(100)
+  valor     String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("configuracion_sistema")
+}
+
+model Auditoria {
+  id          Int      @id @default(autoincrement())
+  adminEmail  String?  @map("admin_email") @db.VarChar(255)
+  accion      String   @db.VarChar(120)
+  entidad     String   @db.VarChar(120)
+  detalle     String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("auditoria")
+}

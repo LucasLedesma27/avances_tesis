@@ -1,0 +1,23 @@
+# variables sensibles
+.env
+
+# archivos del sistema
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+
+# node
+node_modules/
+dist/
+.env.local
+
+# frontend build
+frontend/dist/
+
+# n8n data local (si alguien lo usa fuera de docker)
+.n8n
+
+# ngrok config local
+ngrok.yml

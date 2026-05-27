@@ -1,0 +1,1498 @@
+{
+  "name": "TurnoBot - API (migrado)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "19c464b9-50dc-4448-a59e-1eb9c1e73dba",
+      "name": "Telegram Trigger",
+      "webhookId": "d2469091-0e58-4f90-b951-0ea47307aa3e",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "54bc7b2b-95ca-4f26-a458-ab857e1f60ad",
+              "name": "telegram_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "264d32f6-17f0-4d5c-86ad-69a0b4c3c5da",
+              "name": "nombre",
+              "value": "={{ $json.message.from.first_name || 'Sin nombre' }}",
+              "type": "string"
+            },
+            {
+              "id": "0f9d1ac0-de87-45d8-b774-634bcaf0a371",
+              "name": "mensaje",
+              "value": "={{ $json.message.text || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "490172f4-2c5c-4bf8-a3f9-52f4af7e7a79",
+              "name": "mensaje_lower",
+              "value": "={{ ($json.message.text || '').toLowerCase().trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        0
+      ],
+      "id": "46c6f5b9-5577-46b9-a2c1-fc5151e5c4ca",
+      "name": "Normalizar Entrada"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "75267bc5-bf31-458c-9aa0-6c15d38bb7c4",
+              "leftValue": "={{ $('Normalizar Entrada').item.json.mensaje_lower }}",
+              "rightValue": "turno",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1504,
+        240
+      ],
+      "id": "ef3f8e1c-e1e7-4b5c-a64e-135b95e863a7",
+      "name": "Es Turno?1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "Perfecto 👍 ¿Para qué día querés reservar? Podés escribir algo como: mañana viernes 10 de marzo 12/03",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2080,
+        80
+      ],
+      "id": "f039d9f3-34fc-4bc7-b5c1-198cb3141049",
+      "name": "Pedir Fecha",
+      "webhookId": "2fcdeba5-1e8f-4d0e-b952-eac0ba46648d",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "335384e6-7db7-4301-8086-4a191a78b1f8",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "esperando_fecha",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1712,
+        400
+      ],
+      "id": "3e076d76-fb46-4fd9-a3d2-7a2d84331ceb",
+      "name": "Está Esperando Fecha?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $('Normalizar Entrada').item.json.mensaje_lower.trim();\n\nfunction getArgentinaDate() {\n  const now = new Date();\n  return new Date(\n    now.toLocaleString('en-US', { timeZone: 'America/Argentina/Mendoza' })\n  );\n}\n\nfunction getArgentinaDateOnly() {\n  const now = getArgentinaDate();\n  return new Date(now.getFullYear(), now.getMonth(), now.getDate());\n}\n\nfunction formatDate(date) {\n  const y = date.getFullYear();\n  const m = String(date.getMonth() + 1).padStart(2, '0');\n  const d = String(date.getDate()).padStart(2, '0');\n  return `${y}-${m}-${d}`;\n}\n\nfunction nextWeekday(targetDay) {\n  const today = getArgentinaDateOnly();\n  const currentDay = today.getDay(); // domingo=0\n  let diff = targetDay - currentDay;\n  if (diff <= 0) diff += 7;\n  const result = new Date(today);\n  result.setDate(today.getDate() + diff);\n  return result;\n}\n\nconst dias = {\n  domingo: 0,\n  lunes: 1,\n  martes: 2,\n  miercoles: 3,\n  miércoles: 3,\n  jueves: 4,\n  viernes: 5,\n  sabado: 6,\n  sábado: 6\n};\n\nconst meses = {\n  enero: 0,\n  febrero: 1,\n  marzo: 2,\n  abril: 3,\n  mayo: 4,\n  junio: 5,\n  julio: 6,\n  agosto: 7,\n  septiembre: 8,\n  setiembre: 8,\n  octubre: 9,\n  noviembre: 10,\n  diciembre: 11\n};\n\nlet fecha = null;\n\nif (msg === 'hoy') {\n  fecha = getArgentinaDateOnly();\n} else if (msg === 'mañana' || msg === 'manana') {\n  fecha = getArgentinaDateOnly();\n  fecha.setDate(fecha.getDate() + 1);\n} else if (dias[msg] !== undefined) {\n  fecha = nextWeekday(dias[msg]);\n} else {\n  let match = msg.match(/^(\\d{1,2})\\s+de\\s+([a-záéíóú]+)$/i);\n  if (match) {\n    const dia = parseInt(match[1], 10);\n    const mes = meses[match[2].toLowerCase()];\n    if (mes !== undefined) {\n      const hoy = getArgentinaDateOnly();\n      let anio = hoy.getFullYear();\n      let tentativa = new Date(anio, mes, dia);\n\n      if (tentativa < hoy) {\n        tentativa = new Date(anio + 1, mes, dia);\n      }\n\n      fecha = tentativa;\n    }\n  }\n\n  if (!fecha) {\n    match = msg.match(/^(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}))?$/);\n    if (match) {\n      const dia = parseInt(match[1], 10);\n      const mes = parseInt(match[2], 10) - 1;\n      const anio = match[3] ? parseInt(match[3], 10) : getArgentinaDateOnly().getFullYear();\n      const tentativa = new Date(anio, mes, dia);\n\n      if (\n        tentativa.getFullYear() === anio &&\n        tentativa.getMonth() === mes &&\n        tentativa.getDate() === dia\n      ) {\n        fecha = tentativa;\n      }\n    }\n  }\n}\n\nreturn [\n  {\n    json: {\n      ...$json,\n      fecha_valida: !!fecha,\n      fecha_parseada: fecha ? formatDate(fecha) : null\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        288
+      ],
+      "id": "805fc37d-e0a1-4038-9a03-336c95552190",
+      "name": "Interpretar Fecha"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4d06b70d-43f0-48c7-9ed5-a4d37e48cc00",
+              "leftValue": "={{ $json.fecha_valida }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2176,
+        288
+      ],
+      "id": "9ee54ed4-deee-4d6e-958e-d1c9ff98fade",
+      "name": "Fecha Válida?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "=Bien 👍 Te tomo el día {{ $('Interpretar Fecha').item.json.fecha_parseada }} ¿Qué hora querés reservar? Por ejemplo: 09:00 o 14:30",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        192
+      ],
+      "id": "fd926d42-154e-4308-b65d-b86b1e4331b2",
+      "name": "Pedir Hora",
+      "webhookId": "3ffac3d1-4c5b-48d6-834a-da9d35ff7314",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "No pude entender la fecha. Probá con ejemplos como: mañana viernes 10 de marzo 12/03",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2384,
+        384
+      ],
+      "id": "6de95c09-00ea-4b88-a075-5453d8b7c570",
+      "name": "Fecha Inválida",
+      "webhookId": "5851cd9a-0309-43b8-b373-f32b2cf87dd9",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "926e499d-2f7c-433d-ba74-ceb36bd5cae5",
+              "leftValue": "={{ $json.estado }}",
+              "rightValue": "esperando_hora",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1968,
+        608
+      ],
+      "id": "c4db4713-6788-4a26-b1c0-0bccd8c8343b",
+      "name": "Está Esperando Hora?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $('Normalizar Entrada').item.json.mensaje_lower.trim();\nconst regex = /^([01]?\\d|2[0-3]):([0-5]\\d)$/;\n\nreturn [\n  {\n    json: {\n      ...$json,\n      hora_valida: regex.test(msg),\n      hora_parseada: regex.test(msg) ? msg : null\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2176,
+        544
+      ],
+      "id": "e3a1e235-3859-41f2-844d-ca382995696e",
+      "name": "Validar Hora"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2e497a96-6de9-4d20-96bf-5ad78b91f998",
+              "leftValue": "={{ $json.hora_valida }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2384,
+        544
+      ],
+      "id": "8e0b1c99-7607-4991-b096-60339d9b887d",
+      "name": "Hora Valida?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "No pude entender la hora. Escribila por ejemplo así: 09:00 10:30 14:00",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        640
+      ],
+      "id": "d0b07fb4-543a-44de-a122-77cb07d1ef01",
+      "name": "Hora Invalida",
+      "webhookId": "93f44449-09bf-4eeb-a976-6e12ed53e3c1",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "edd19406-48b8-4dc4-b059-1a2a4533806e",
+              "leftValue": "={{$json.id}}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2784,
+        496
+      ],
+      "id": "d68b5c09-ebb6-4af5-8dc3-ebc4968f9ace",
+      "name": "Horario Disponible?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "Ese horario no está disponible. Probá con otro horario.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2960,
+        672
+      ],
+      "id": "2e2782dc-d066-4592-9508-6add5012caa3",
+      "name": "Horario No Disponible",
+      "webhookId": "eb1f2599-5717-4191-aa75-09863fb95e27",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "=Listo ✅ Tu turno quedó reservado para el día {{ $('PG - Leer Usuario Final').item.json.fecha_temp }} a las {{ [ $('Validar Hora').item.json.hora_parseada ] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4304,
+        496
+      ],
+      "id": "39bf7f3f-8c4d-4428-ab25-619a6862855c",
+      "name": "Confirmacion final",
+      "webhookId": "acceca39-648d-4a24-b4bd-90031e9aa5cc",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "No entendí tu mensaje. Si querés reservar un turno, escribí: turno",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2176,
+        704
+      ],
+      "id": "870143f4-053b-4cb3-b9b1-2b55a011a3ff",
+      "name": "Send a text message",
+      "webhookId": "7f27bd32-de25-48d9-8f52-896e15a067e2",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d3b0f22f-70a5-4b97-a5ac-81aff990041d",
+              "leftValue": "={{$json.id}}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3568,
+        480
+      ],
+      "id": "a2cd099a-b343-41ee-9a4b-066252fe26f0",
+      "name": "Turno duplicado?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "Ese horario ya está ocupado para la fecha elegida. Probá con otra hora.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3760,
+        320
+      ],
+      "id": "1a30fa09-8b36-4ad6-bf72-1ff125847977",
+      "name": "Turno ya ocupado",
+      "webhookId": "32b5b0ca-919e-41e0-978e-3e63d364e579",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6cddf9ea-4a4b-4bae-a16a-8d11935c3cb8",
+              "leftValue": "={{ $('Normalizar Entrada').item.json.mensaje_lower }}",
+              "rightValue": "cancelar",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "2074531e-7a74-49e9-a63d-708a7a5a19d0",
+      "name": "Es Cancelar?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "Perfecto. Cancelé la operación actual. Si querés empezar de nuevo, escribí: turno",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        -384
+      ],
+      "id": "dce8e653-b39c-491e-9fe4-993bda100cd2",
+      "name": "Mensaje De Cancelacion",
+      "webhookId": "f8326caa-0dba-41da-b90f-35592ef49c26",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5edeba47-801e-46d7-a90f-e51c13946716",
+              "leftValue": "={{ $('Normalizar Entrada').item.json.mensaje_lower }}",
+              "rightValue": "mis turnos",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1328,
+        96
+      ],
+      "id": "2d115f65-7896-45a8-8fc1-a7571af32675",
+      "name": "Es Mi Turno?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst rows = [];\n\nfor (const item of items) {\n  const j = item.json;\n  if (Array.isArray(j)) rows.push(...j);\n  else if (j && j.id !== undefined) rows.push(j);\n}\n\nif (!rows.length) {\n  return [{ json: { mensaje_mis_turnos: 'No tenés turnos registrados por el momento.' } }];\n}\n\nlet texto = '📋 *Tus turnos registrados:*\\n\\n';\n\nfor (const turno of rows) {\n  const fecha = turno.fecha ? String(turno.fecha).slice(0, 10) : 'Sin fecha';\n  const hora = turno.hora || 'Sin hora';\n  const estado = turno.estado || 'Sin estado';\n  texto += `• ${fecha} a las ${hora} (${estado})\\n`;\n}\n\nreturn [{ json: { mensaje_mis_turnos: texto } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1904,
+        -64
+      ],
+      "id": "05fd0f0b-8def-4f55-8955-9dd897bb8130",
+      "name": "Formatear Mis Turnos"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "={{ $json.mensaje_mis_turnos }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2176,
+        -64
+      ],
+      "id": "1198a3e4-b246-4035-92e5-21d0db6bde85",
+      "name": "Mostrar Mis Turnos",
+      "webhookId": "3ea586b0-17df-441f-ad66-c5d0ec223dcb",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/usuarios/upsert",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramId: $('Normalizar Entrada').item.json.telegram_id, nombre: $('Normalizar Entrada').item.json.nombre }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "5fec2c4f-c3eb-497a-ba18-5629b8999197",
+      "name": "PG - Crear o Actualizar Usuario"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/iniciar-turno' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1728,
+        80
+      ],
+      "id": "e72d03dd-037c-4fcd-8f4a-b08997bb2884",
+      "name": "PG - Iniciar Flujo Turno"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/fecha-temp' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ fecha: $('Interpretar Fecha').item.json.fecha_parseada }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2384,
+        192
+      ],
+      "id": "13f07209-9ec2-48ad-bf51-1213d21c3ca1",
+      "name": "PG - Guardar Fecha Temp"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/horarios/validar",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "hora",
+              "value": "={{ $('Validar Hora').item.json.hora_parseada }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2592,
+        496
+      ],
+      "id": "133b82c4-8483-4ad4-a367-f88fc8d4a50c",
+      "name": "PG - Validar Horario"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/hora-temp' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ hora: $('Validar Hora').item.json.hora_parseada }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2976,
+        480
+      ],
+      "id": "d57fe4f5-2df1-4b02-a23e-4e23bbd3b496",
+      "name": "PG - Guardar Hora Temp"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3184,
+        480
+      ],
+      "id": "d0b83c10-7bcf-47b8-945a-6e1498dc4042",
+      "name": "PG - Leer Usuario Final"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/turnos/duplicado",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fecha",
+              "value": "={{ $('PG - Leer Usuario Final').item.json.fecha_temp }}"
+            },
+            {
+              "name": "hora",
+              "value": "={{ $('Validar Hora').item.json.hora_parseada }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3392,
+        480
+      ],
+      "id": "670645f0-15b9-43da-b2ee-36ccc46876aa",
+      "name": "PG - Validar Duplicado",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/reset' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3968,
+        496
+      ],
+      "id": "557d624e-e002-4587-bffe-9e1eb10e87f7",
+      "name": "PG - Resetear Usuario"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/turnos",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ usuarioId: $('PG - Leer Usuario Final').item.json.id, fecha: $('PG - Leer Usuario Final').item.json.fecha_temp, hora: $('Validar Hora').item.json.hora_parseada, observaciones: null }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3760,
+        496
+      ],
+      "id": "9501c2b6-1b7a-4c35-8340-ea3017af27ee",
+      "name": "PG - Crear Turno"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/reset' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1312,
+        -160
+      ],
+      "id": "2c793ff4-fa59-4009-a843-7f9a14ab4980",
+      "name": "PG - Cancelar Flujo"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/turnos/mis-turnos/' + $('Normalizar Entrada').item.json.telegram_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1536,
+        -64
+      ],
+      "id": "7d756f16-c23f-4825-8f1a-fa8f21cb186c",
+      "name": "PG - Mis turnos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramId: $('Normalizar Entrada').item.json.telegram_id, evento: 'inicio_reserva', detalle: 'El usuario inició el flujo de reserva' }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1904,
+        80
+      ],
+      "id": "5a3b34c9-1e94-41c8-be6d-a035b926ab0c",
+      "name": "PG - Historial Inicio Reserva"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramId: $('Normalizar Entrada').item.json.telegram_id, evento: 'flujo_cancelado', detalle: 'El usuario canceló el flujo actual' }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1504,
+        -384
+      ],
+      "id": "12ab8279-159c-410e-833c-19e4982dac8e",
+      "name": "PG - Historial Cancelación"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramId: $('Normalizar Entrada').item.json.telegram_id, evento: 'turno_creado', detalle: 'Se registró un turno correctamente' }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4144,
+        496
+      ],
+      "id": "9b2ab846-3a4f-4419-ad47-a6ce404ea6fb",
+      "name": "PG - Historial Turno Creado"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramId: $('Normalizar Entrada').item.json.telegram_id, evento: 'consulta_mis_turnos', detalle: 'El usuario consultó sus turnos' }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1728,
+        -192
+      ],
+      "id": "db90efc3-29e2-4e70-b579-738d76190f4e",
+      "name": "PG - Historial Consulta Mis Turnos"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Entrada": {
+      "main": [
+        [
+          {
+            "node": "PG - Crear o Actualizar Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Turno?1": {
+      "main": [
+        [
+          {
+            "node": "PG - Iniciar Flujo Turno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Está Esperando Fecha?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Está Esperando Fecha?": {
+      "main": [
+        [
+          {
+            "node": "Interpretar Fecha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Está Esperando Hora?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar Fecha": {
+      "main": [
+        [
+          {
+            "node": "Fecha Válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fecha Válida?": {
+      "main": [
+        [
+          {
+            "node": "PG - Guardar Fecha Temp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fecha Inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Está Esperando Hora?": {
+      "main": [
+        [
+          {
+            "node": "Validar Hora",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Hora": {
+      "main": [
+        [
+          {
+            "node": "Hora Valida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hora Valida?": {
+      "main": [
+        [
+          {
+            "node": "PG - Validar Horario",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hora Invalida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horario Disponible?": {
+      "main": [
+        [
+          {
+            "node": "PG - Guardar Hora Temp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Horario No Disponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Turno duplicado?": {
+      "main": [
+        [
+          {
+            "node": "Turno ya ocupado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PG - Crear Turno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Cancelar?": {
+      "main": [
+        [
+          {
+            "node": "PG - Cancelar Flujo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Es Mi Turno?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Mi Turno?": {
+      "main": [
+        [
+          {
+            "node": "PG - Mis turnos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Es Turno?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Mis Turnos": {
+      "main": [
+        [
+          {
+            "node": "Mostrar Mis Turnos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Iniciar Flujo Turno": {
+      "main": [
+        [
+          {
+            "node": "PG - Historial Inicio Reserva",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Guardar Fecha Temp": {
+      "main": [
+        [
+          {
+            "node": "Pedir Hora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Crear o Actualizar Usuario": {
+      "main": [
+        [
+          {
+            "node": "Es Cancelar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Validar Horario": {
+      "main": [
+        [
+          {
+            "node": "Horario Disponible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Guardar Hora Temp": {
+      "main": [
+        [
+          {
+            "node": "PG - Leer Usuario Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Leer Usuario Final": {
+      "main": [
+        [
+          {
+            "node": "PG - Validar Duplicado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Validar Duplicado": {
+      "main": [
+        [
+          {
+            "node": "Turno duplicado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Crear Turno": {
+      "main": [
+        [
+          {
+            "node": "PG - Resetear Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Resetear Usuario": {
+      "main": [
+        [
+          {
+            "node": "PG - Historial Turno Creado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Cancelar Flujo": {
+      "main": [
+        [
+          {
+            "node": "PG - Historial Cancelación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Mis turnos": {
+      "main": [
+        [
+          {
+            "node": "PG - Historial Consulta Mis Turnos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Formatear Mis Turnos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Historial Inicio Reserva": {
+      "main": [
+        [
+          {
+            "node": "Pedir Fecha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Historial Cancelación": {
+      "main": [
+        [
+          {
+            "node": "Mensaje De Cancelacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Historial Turno Creado": {
+      "main": [
+        [
+          {
+            "node": "Confirmacion final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PG - Historial Consulta Mis Turnos": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "49611dac-e20f-4fc6-810e-067a84751d12",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5deba829389da4cfb5817b9f2c0bff1892e337ab7ddd55a8666bd7126ca32a8f",
+    "etapa": 3,
+    "arquitectura": "Telegram → n8n → Backend API → PostgreSQL"
+  },
+  "id": "qSHdyBLtcu0LpMAu",
+  "tags": []
+}
