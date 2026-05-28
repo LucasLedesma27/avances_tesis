@@ -19,6 +19,17 @@ CREATE TABLE horarios (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE feriados (
+  id            SERIAL PRIMARY KEY,
+  fecha         DATE NOT NULL UNIQUE,
+  nombre        VARCHAR(120) NOT NULL,
+  tipo          VARCHAR(30) NOT NULL DEFAULT 'nacional',
+  activo        BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_feriados_fecha ON feriados(fecha);
+
 CREATE TABLE turnos (
   id            SERIAL PRIMARY KEY,
   usuario_id    INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,

@@ -4,6 +4,7 @@ const nav = [
   { to: "/", label: "Dashboard" },
   { to: "/turnos", label: "Turnos" },
   { to: "/horarios", label: "Horarios", adminOnly: true },
+  { to: "/planificacion", label: "Planificación" },
   { to: "/usuarios", label: "Usuarios" },
   { to: "/configuracion", label: "Configuración", adminOnly: true },
 ];

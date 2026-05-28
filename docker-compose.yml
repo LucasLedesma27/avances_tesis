@@ -53,7 +53,8 @@ services:
       - WEBHOOK_URL=${WEBHOOK_URL}
       - N8N_HOST=0.0.0.0
       - N8N_PORT=5678
-      - BACKEND_URL=http://backend:3000
+      # Con backend en terminal: host.docker.internal. Con compose completo: BACKEND_URL=http://backend:3000 en .env
+      - BACKEND_URL=${BACKEND_URL:-http://host.docker.internal:3000}
       - N8N_API_KEY=${N8N_API_KEY:-dev-n8n-key}
       # n8n 2.x: permitir {{ $env.BACKEND_URL }} y {{ $env.N8N_API_KEY }} en nodos HTTP
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false

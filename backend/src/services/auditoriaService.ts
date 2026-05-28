@@ -1,5 +1,4 @@
-
-import { prisma } from "../lib/prisma.js";
+import { auditoriaRepository } from "../repositories/auditoriaRepository.js";
 
 export async function registrarAuditoria(
   adminEmail: string | undefined,
@@ -7,12 +6,14 @@ export async function registrarAuditoria(
   entidad: string,
   detalle?: string,
 ) {
-  return prisma.auditoria.create({
-    data: {
-      adminEmail,
-      accion,
-      entidad,
-      detalle,
-    },
+  return auditoriaRepository.create({
+    adminEmail,
+    accion,
+    entidad,
+    detalle,
   });
+}
+
+export async function listAuditoria(take = 100) {
+  return auditoriaRepository.list(take);
 }

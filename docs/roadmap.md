@@ -9,6 +9,8 @@
 - [x] Docker Compose
 - [x] **Etapa 3:** workflow principal migrado a HTTP → `/api/bot` ([detalle](etapa3-completada.md))
 - [x] **Etapa 4:** dashboard con gráficos Recharts ([detalle](etapa4-completada.md))
+- [x] **Planificación automática:** feriados AR, preview, n8n validación ([detalle](planificacion-turnos.md))
+- [x] **Etapa 5:** controllers + repositories + errorHandler ([detalle](etapa5-service-layer.md))
 
 ## Pendiente
 

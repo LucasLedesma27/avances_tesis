@@ -23,7 +23,7 @@ Frontend Admin (React)  ──►  Backend API (Express + Prisma)  ──►  Po
 Telegram  ──►  n8n (TurnoBot)  ──────┘
 ```
 
-Documentación: [`docs/arquitectura.md`](docs/arquitectura.md) · [`docs/roadmap.md`](docs/roadmap.md) · Migración API: [`n8n/docs/migracion-api.md`](n8n/docs/migracion-api.md)
+Documentación: [`docs/arquitectura.md`](docs/arquitectura.md) · [`docs/roadmap.md`](docs/roadmap.md) · [**Probar desde cero**](docs/inicio-desde-cero.md) · [**Presentación HTML**](docs/presentacion-turnobot.html) · Planificación: [`docs/planificacion-turnos.md`](docs/planificacion-turnos.md) · Etapa 5: [`docs/etapa5-service-layer.md`](docs/etapa5-service-layer.md) · Migración API: [`n8n/docs/migracion-api.md`](n8n/docs/migracion-api.md)
 
 ## Estructura
 

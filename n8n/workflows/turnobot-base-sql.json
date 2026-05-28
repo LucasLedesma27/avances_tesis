@@ -203,7 +203,7 @@
     {
       "parameters": {
         "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
-        "text": "=Bien 👍 Te tomo el día {{ $('Interpretar Fecha').item.json.fecha_parseada }} ¿Qué hora querés reservar? Por ejemplo: 09:00 o 14:30",
+        "text": "=Bien 👍 Te tomo el día {{ $('Interpretar Fecha').item.json.fecha_parseada }}\n\nHorarios disponibles:\n{{ ($('API - Horarios Disponibles').item.json.horarios || []).join(', ') || 'sin franjas libres' }}\n\n¿Qué hora querés reservar? Ej: 09:00 o 14:30",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.telegram",
@@ -631,7 +631,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/usuarios/upsert",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/usuarios/upsert",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -662,7 +662,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/iniciar-turno' }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/iniciar-turno' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -690,7 +690,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/fecha-temp' }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/fecha-temp' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -721,7 +721,128 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/horarios/validar",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/fechas/validar' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fecha",
+              "value": "={{ $('Interpretar Fecha').item.json.fecha_parseada }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2280,
+        192
+      ],
+      "id": "f1a2b3c4-5d6e-7f80-9a1b-2c3d4e5f6a70",
+      "name": "API - Validar Fecha Laborable"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fecha-laborable-check",
+              "leftValue": "={{ $json.valida }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2480,
+        192
+      ],
+      "id": "a2b3c4d5-6e7f-8091-a2b3-c4d5e6f70891",
+      "name": "Fecha Laborable?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "=❌ Ese día no se pueden reservar turnos.\n\n{{ $json.motivo || 'Día no laborable' }}\n\nProbá con otro día (ej: mañana, martes, 12/06).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2480,
+        400
+      ],
+      "id": "b3c4d5e6-7f80-91a2-b3c4-d5e6f7089123",
+      "name": "Fecha No Laborable",
+      "webhookId": "fecha-no-laborable-planificacion",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/turnos/disponibles' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            }
+          ]
+        },
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fecha",
+              "value": "={{ $('Interpretar Fecha').item.json.fecha_parseada }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        192
+      ],
+      "id": "c4d5e6f7-8091-a2b3-c4d5-e6f708912345",
+      "name": "API - Horarios Disponibles"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/horarios/validar",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -758,7 +879,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/hora-temp' }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/hora-temp' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -789,7 +910,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -817,7 +938,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/turnos/duplicado",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/turnos/duplicado",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -859,7 +980,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/reset' }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/reset' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -887,7 +1008,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/turnos",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/turnos",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -918,7 +1039,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/reset' }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/usuarios/' + $('Normalizar Entrada').item.json.telegram_id + '/reset' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -946,7 +1067,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ ($env.BACKEND_URL || 'http://backend:3000') + '/api/bot/turnos/mis-turnos/' + $('Normalizar Entrada').item.json.telegram_id }}",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/turnos/mis-turnos/' + $('Normalizar Entrada').item.json.telegram_id }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -974,7 +1095,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/historial",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -1005,7 +1126,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/historial",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -1036,7 +1157,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/historial",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -1067,7 +1188,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.BACKEND_URL || 'http://backend:3000' }}/api/bot/historial",
+        "url": "={{ $env.BACKEND_URL || 'http://host.docker.internal:3000' }}/api/bot/historial",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -1171,7 +1292,7 @@
       "main": [
         [
           {
-            "node": "PG - Guardar Fecha Temp",
+            "node": "API - Validar Fecha Laborable",
             "type": "main",
             "index": 0
           }
@@ -1179,6 +1300,35 @@
         [
           {
             "node": "Fecha Inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Validar Fecha Laborable": {
+      "main": [
+        [
+          {
+            "node": "Fecha Laborable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fecha Laborable?": {
+      "main": [
+        [
+          {
+            "node": "PG - Guardar Fecha Temp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fecha No Laborable",
             "type": "main",
             "index": 0
           }
@@ -1327,6 +1477,17 @@
       ]
     },
     "PG - Guardar Fecha Temp": {
+      "main": [
+        [
+          {
+            "node": "API - Horarios Disponibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Horarios Disponibles": {
       "main": [
         [
           {

@@ -21,6 +21,14 @@ flowchart LR
 | PostgreSQL | Usuarios, turnos, horarios, historial |
 | Frontend | Administración y métricas |
 
+### Backend (Etapa 5)
+
+```
+routes → controllers → services → repositories → Prisma → PostgreSQL
+```
+
+Servicios clave: `planificacionService` (calendario, feriados, franjas), `turnoService` (reservas). Ver `docs/etapa5-service-layer.md`.
+
 ## Modelo de datos (TurnoBot)
 
 **usuarios** – `telegram_id`, `estado`, `fecha_temp`, `hora_temp`  

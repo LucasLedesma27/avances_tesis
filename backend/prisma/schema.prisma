@@ -30,6 +30,17 @@ model Horario {
   @@map("horarios")
 }
 
+model Feriado {
+  id        Int      @id @default(autoincrement())
+  fecha     DateTime @unique @db.Date
+  nombre    String   @db.VarChar(120)
+  tipo      String   @default("nacional") @db.VarChar(30)
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("feriados")
+}
+
 model Turno {
   id            Int      @id @default(autoincrement())
   usuarioId     Int      @map("usuario_id")

@@ -1,4 +1,4 @@
-import { prisma } from "../lib/prisma.js";
+import { getDashboardBaseData } from "../repositories/analyticsRepository.js";
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -52,15 +52,7 @@ export async function getDashboardAnalytics() {
   desde6Meses.setMonth(desde6Meses.getMonth() - 5);
   desde6Meses.setDate(1);
 
-  const [turnos, usuariosNuevosSemana] = await Promise.all([
-    prisma.turno.findMany({
-      where: { fecha: { gte: desde6Meses } },
-      select: { fecha: true, hora: true, estado: true, createdAt: true },
-    }),
-    prisma.usuario.count({
-      where: { createdAt: { gte: desde7 } },
-    }),
-  ]);
+  const { turnos, usuariosNuevosSemana } = await getDashboardBaseData(desde6Meses, desde7);
 
   const porDia = new Map<string, number>();
   const cancelPorDia = new Map<string, number>();
