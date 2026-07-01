@@ -9,9 +9,15 @@ import {
   mapUsuario,
 } from "../lib/botResponse.js";
 import * as usuarioService from "../services/usuarioService.js";
-import * as turnoService from "../services/turnoService.js";
 import * as horarioService from "../services/horarioService.js";
 import * as historialService from "../services/historialService.js";
+import * as planificacionService from "../services/planificacionService.js";
+import { AppError } from "../lib/errors.js";
+import { parseTimeString } from "../lib/time.js";
+import { formatIsoDate } from "../lib/fechas.js";
+import { formatTimeUtc } from "../lib/time.js";
+import * as turnoService from "../services/turnoService.js";
+import { createWorkflowEvent } from "../controllers/observabilityController.js";
 
 /**
  * API 1:1 con los nodos Postgres del workflow TurnoBot - Base SQL.
@@ -20,6 +26,8 @@ import * as historialService from "../services/historialService.js";
 export const botRouter = Router();
 botRouter.use(requireN8nKey);
 
+botRouter.post("/observability/workflow-event", createWorkflowEvent);
+
 const telegramIdParam = z.coerce.bigint();
 
 function parseDate(s: string) {
@@ -27,7 +35,7 @@ function parseDate(s: string) {
 }
 
 function parseTime(s: string) {
-  return new Date(`1970-01-01T${s.length === 5 ? s : s.slice(0, 5)}:00`);
+  return parseTimeString(s);
 }
 
 // PG - Crear o Actualizar Usuario
@@ -64,10 +72,13 @@ botRouter.patch("/usuarios/:telegramId/iniciar-turno", async (req, res) => {
 botRouter.patch("/usuarios/:telegramId/fecha-temp", async (req, res) => {
   const telegramId = telegramIdParam.parse(req.params.telegramId);
   const { fecha } = z.object({ fecha: z.string() }).parse(req.body);
-  const usuario = await usuarioService.guardarFechaTemp(
-    telegramId,
-    parseDate(fecha),
-  );
+  const fechaDate = parseDate(fecha);
+  const validacion = await planificacionService.validarFechaParaTurno(fechaDate);
+  if (!validacion.valida) {
+    throw new AppError(validacion.motivo ?? "Fecha no válida", 400);
+  }
+
+  const usuario = await usuarioService.guardarFechaTemp(telegramId, fechaDate);
   res.json(mapUsuario(usuario));
 });
 
@@ -87,6 +98,23 @@ botRouter.patch("/usuarios/:telegramId/reset", async (req, res) => {
   const telegramId = telegramIdParam.parse(req.params.telegramId);
   const usuario = await usuarioService.resetearUsuario(telegramId);
   res.json(mapUsuario(usuario));
+});
+
+// Validar fecha (día laborable, sin feriado, no pasado)
+botRouter.get("/fechas/validar", async (req, res) => {
+  const fecha = z.string().parse(req.query.fecha);
+  const resultado = await planificacionService.validarFechaParaTurno(parseDate(fecha));
+  res.json({
+    valida: resultado.valida,
+    motivo: resultado.motivo ?? null,
+  });
+});
+
+// Horarios disponibles para una fecha (algoritmo de planificación)
+botRouter.get("/turnos/disponibles", async (req, res) => {
+  const fecha = z.string().parse(req.query.fecha);
+  const slots = await planificacionService.listSlotsDisponibles(parseDate(fecha));
+  res.json({ fecha, horarios: slots });
 });
 
 // PG - Validar Horario
@@ -117,17 +145,13 @@ botRouter.post("/turnos", async (req, res) => {
     })
     .parse(req.body);
 
-  try {
-    const turno = await turnoService.crearTurno(
-      body.usuarioId,
-      parseDate(body.fecha),
-      parseTime(body.hora),
-      body.observaciones,
-    );
-    res.status(201).json(mapTurno(turno));
-  } catch {
-    res.status(409).json({ error: "Turno duplicado o horario no disponible" });
-  }
+  const turno = await turnoService.crearTurno(
+    body.usuarioId,
+    parseDate(body.fecha),
+    parseTime(body.hora),
+    body.observaciones,
+  );
+  res.status(201).json(mapTurno(turno));
 });
 
 // PG - Mis turnos
@@ -135,6 +159,37 @@ botRouter.get("/turnos/mis-turnos/:telegramId", async (req, res) => {
   const telegramId = telegramIdParam.parse(req.params.telegramId);
   const turnos = await turnoService.listMisTurnos(telegramId);
   res.json(turnos.map(mapTurnoListItem));
+});
+
+// Cancelar turno reservado (próximo o por id)
+botRouter.post("/turnos/cancelar-reserva", async (req, res) => {
+  const body = z
+    .object({
+      telegramId: z.union([z.string(), z.number()]),
+      turnoId: z.coerce.number().int().positive().optional(),
+    })
+    .parse(req.body);
+
+  const turno = await turnoService.cancelarTurnoReservado(
+    BigInt(body.telegramId),
+    body.turnoId,
+  );
+  res.json(mapTurno(turno));
+});
+
+// Recordatorios: turnos en las próximas N horas
+botRouter.get("/recordatorios/pendientes", async (req, res) => {
+  const horas = z.coerce.number().int().min(1).max(72).parse(req.query.horas ?? 24);
+  const turnos = await turnoService.listTurnosParaRecordatorio(horas);
+  res.json(
+    turnos.map((t) => ({
+      id: t.id,
+      telegramId: t.usuario.telegramId.toString(),
+      nombre: t.usuario.nombre,
+      fecha: formatIsoDate(t.fecha),
+      hora: formatTimeUtc(t.hora),
+    })),
+  );
 });
 
 // PG - Historial *

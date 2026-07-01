@@ -1,9 +1,18 @@
-import { prisma } from "../lib/prisma.js";
+import { TurnoNoDisponibleError, notFoundError } from "../lib/errors.js";
+import { formatIsoDate } from "../lib/fechas.js";
+import { formatTimeUtc } from "../lib/time.js";
+import { turnoRepository } from "../repositories/turnoRepository.js";
+import { usuarioRepository } from "../repositories/usuarioRepository.js";
+import * as planificacionService from "./planificacionService.js";
+
+export { TurnoNoDisponibleError };
+
+function turnoDateTime(fecha: Date, hora: Date): number {
+  return new Date(`${formatIsoDate(fecha)}T${formatTimeUtc(hora)}:00`).getTime();
+}
 
 export async function validarDuplicado(fecha: Date, hora: Date) {
-  return prisma.turno.findFirst({
-    where: { fecha, hora, estado: "reservado" },
-  });
+  return turnoRepository.findDuplicado(fecha, hora);
 }
 
 export async function crearTurno(
@@ -12,30 +21,27 @@ export async function crearTurno(
   hora: Date,
   observaciones?: string | null,
 ) {
-  return prisma.turno.create({
-    data: {
-      usuarioId,
-      fecha,
-      hora,
-      estado: "reservado",
-      observaciones: observaciones ?? null,
-    },
+  const slot = await planificacionService.validarSlotParaTurno(fecha, hora);
+  if (!slot.valida) {
+    throw new TurnoNoDisponibleError(slot.motivo ?? "Turno no disponible");
+  }
+
+  const duplicado = await validarDuplicado(fecha, hora);
+  if (duplicado) {
+    throw new TurnoNoDisponibleError("Ya existe un turno reservado en ese horario");
+  }
+
+  return turnoRepository.create({
+    usuarioId,
+    fecha,
+    hora,
+    estado: "reservado",
+    observaciones: observaciones ?? null,
   });
 }
 
 export async function listMisTurnos(telegramId: bigint) {
-  return prisma.turno.findMany({
-    where: { usuario: { telegramId } },
-    orderBy: [{ fecha: "asc" }, { hora: "asc" }],
-    select: {
-      id: true,
-      fecha: true,
-      hora: true,
-      estado: true,
-      observaciones: true,
-      createdAt: true,
-    },
-  });
+  return turnoRepository.listByTelegramId(telegramId);
 }
 
 export async function listTurnosDelDia(fecha: Date) {
@@ -43,18 +49,44 @@ export async function listTurnosDelDia(fecha: Date) {
   start.setHours(0, 0, 0, 0);
   const end = new Date(fecha);
   end.setHours(23, 59, 59, 999);
-
-  return prisma.turno.findMany({
-    where: { fecha: { gte: start, lte: end } },
-    include: { usuario: true },
-    orderBy: { hora: "asc" },
-  });
+  return turnoRepository.listDelDia(start, end);
 }
 
 export async function cancelarTurno(id: number) {
-  return prisma.turno.update({
-    where: { id },
-    data: { estado: "cancelado" },
+  return turnoRepository.cancelar(id);
+}
+
+export async function cancelarTurnoReservado(telegramId: bigint, turnoId?: number) {
+  const reservados = await turnoRepository.listReservadosFuturosByTelegram(telegramId);
+  const ahora = Date.now();
+  const futuros = reservados.filter((t) => turnoDateTime(t.fecha, t.hora) >= ahora);
+
+  if (!futuros.length) {
+    throw notFoundError("No tenés turnos reservados para cancelar");
+  }
+
+  const objetivo = turnoId ? futuros.find((t) => t.id === turnoId) : futuros[0];
+  if (!objetivo) {
+    throw notFoundError("Turno no encontrado o no te pertenece");
+  }
+
+  return turnoRepository.cancelar(objetivo.id);
+}
+
+export async function listTurnosParaRecordatorio(horasAntes = 24) {
+  const ahora = new Date();
+  const limite = ahora.getTime() + horasAntes * 60 * 60 * 1000;
+
+  const desde = new Date(ahora);
+  desde.setHours(0, 0, 0, 0);
+  const hasta = new Date(limite);
+  hasta.setDate(hasta.getDate() + 2);
+
+  const candidatos = await turnoRepository.listReservadosEnVentana(desde, hasta);
+
+  return candidatos.filter((t) => {
+    const ms = turnoDateTime(t.fecha, t.hora);
+    return ms >= ahora.getTime() && ms <= limite;
   });
 }
 
@@ -76,27 +108,12 @@ export async function dashboardStats() {
     cancelaciones,
     proximosTurnos,
   ] = await Promise.all([
-    prisma.turno.count({
-      where: { fecha: { gte: hoy, lt: manana }, estado: "reservado" },
-    }),
-    prisma.turno.count({ where: { estado: "reservado" } }),
-    prisma.usuario.count(),
-    prisma.turno.count({
-      where: {
-        fecha: { gte: hoy, lt: proximaSemana },
-        estado: "reservado",
-      },
-    }),
-    prisma.turno.count({ where: { estado: "cancelado" } }),
-    prisma.turno.findMany({
-      where: {
-        fecha: { gte: hoy },
-        estado: "reservado",
-      },
-      include: { usuario: true },
-      orderBy: [{ fecha: "asc" }, { hora: "asc" }],
-      take: 5,
-    }),
+    turnoRepository.countReservadosEnRango(hoy, manana),
+    turnoRepository.countReservados(),
+    usuarioRepository.count(),
+    turnoRepository.countReservadosEnRango(hoy, proximaSemana),
+    turnoRepository.countCancelados(),
+    turnoRepository.listProximosReservados(hoy, 5),
   ]);
 
   return {

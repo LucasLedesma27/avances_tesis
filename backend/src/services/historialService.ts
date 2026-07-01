@@ -1,11 +1,9 @@
-import { prisma } from "../lib/prisma.js";
+import { historialRepository } from "../repositories/historialRepository.js";
 
 export async function registrarEvento(
   telegramId: bigint,
   evento: string,
   detalle?: string,
 ) {
-  return prisma.historialEvento.create({
-    data: { telegramId, evento, detalle },
-  });
+  return historialRepository.create(telegramId, evento, detalle);
 }

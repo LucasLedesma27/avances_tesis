@@ -6,10 +6,10 @@ export function formatDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+import { formatTimeUtc } from "./time.js";
+
 export function formatTime(d: Date): string {
-  const h = d.getUTCHours().toString().padStart(2, "0");
-  const m = d.getUTCMinutes().toString().padStart(2, "0");
-  return `${h}:${m}`;
+  return formatTimeUtc(d);
 }
 
 export function mapUsuario(u: Usuario) {
