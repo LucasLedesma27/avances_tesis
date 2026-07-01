@@ -1,24 +1,33 @@
 # Roadmap – TurnoBot (tesis)
 
-## Hecho
+## Etapas completadas
 
-- [x] Workflow **TurnoBot - Base SQL** en el repo
-- [x] Schema PostgreSQL alineado al workflow
-- [x] Backend API con endpoints equivalentes a cada nodo `PG - *`
-- [x] Panel admin (login, dashboard, turnos, horarios, usuarios)
-- [x] Docker Compose
-- [x] **Etapa 3:** workflow principal migrado a HTTP → `/api/bot` ([detalle](etapa3-completada.md))
-- [x] **Etapa 4:** dashboard con gráficos Recharts ([detalle](etapa4-completada.md))
-- [x] **Planificación automática:** feriados AR, preview, n8n validación ([detalle](planificacion-turnos.md))
-- [x] **Etapa 5:** controllers + repositories + errorHandler ([detalle](etapa5-service-layer.md))
+| Etapa | Contenido | Doc |
+|-------|-----------|-----|
+| 1–2 | Bot n8n + PostgreSQL | `etapa1-completada.md`, `etapa2-completada.md` |
+| 3 | Migración workflow → API REST | `etapa3-completada.md` |
+| 4 | Dashboard analítico (Recharts) | `etapa4-completada.md` |
+| 5 | Controllers + repositories + errorHandler | `etapa5-service-layer.md` |
+| — | **Planificación automática** (feriados AR, preview, bot) | `planificacion-turnos.md` |
+| 6 | Seguridad: rate limit, logs, validación Zod, CORS | `etapa6-seguridad-robustez.md` |
+| 7 | Observabilidad + panel Actividad | `etapa7-observabilidad-monitoreo.md` |
+| 8 | Deploy cloud (Traefik, Vercel, Railway) | `etapa8-despliegue-cloud-real.md` |
+| 9 | CI/CD GitHub Actions + deploy hooks | `etapa9-ci-cd.md` |
 
-## Pendiente
+## Funcionalidades de negocio
 
-- [ ] Conectar Supabase (misma estructura que `database/schema.sql`)
-- [ ] Migrar workflow **recordatorios-turnos** a API (opcional)
-- [ ] Diagramas en `docs/diagramas/` (arquitectura, DER, infra)
-- [ ] Deploy Vercel + Render + capturas para defensa
+- Reserva por Telegram con validación de feriados, fines de semana y horarios libres
+- Cancelación de turno reservado: **`cancelar turno`** (Telegram) o panel admin
+- Recordatorios automáticos vía workflow n8n + API (`recordatorios-turnos.json`)
+- Planificación mensual, sincronización feriados Argentina, franjas horarias
+
+## Pendiente operativo (deploy real)
+
+- [ ] Ejecutar deploy en proveedor (Render / Railway / Vercel + VPS)
+- [ ] Cargar secrets en GitHub Actions y en el panel del proveedor
+- [ ] Capturas de pantalla para defensa
+- [ ] Diagramas en `docs/diagramas/` (opcional)
 
 ## No hacer
 
-Microservicios, Kubernetes, IA/NLP avanzado. El valor está en **estados conversacionales + persistencia + modularidad**.
+Microservicios, Kubernetes, IA/NLP avanzado. El valor está en **estados conversacionales + persistencia + modularidad + operación profesional**.

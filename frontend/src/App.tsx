@@ -8,6 +8,7 @@ import { HorariosPage } from "./pages/HorariosPage";
 import { UsuariosPage } from "./pages/UsuariosPage";
 import { ConfiguracionPage } from "./pages/ConfiguracionPage";
 import { PlanificacionPage } from "./pages/PlanificacionPage";
+import { ActividadPage } from "./pages/ActividadPage";
 
 function PrivateRoute({ children }: { children: ReactNode }) {
   const token = localStorage.getItem("token");
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="turnos" element={<TurnosPage />} />
         <Route path="horarios" element={<HorariosPage />} />
         <Route path="planificacion" element={<PlanificacionPage />} />
+        <Route path="actividad" element={<ActividadPage />} />
         <Route path="usuarios" element={<UsuariosPage />} />
         <Route path="configuracion" element={<ConfiguracionPage />} />
       </Route>

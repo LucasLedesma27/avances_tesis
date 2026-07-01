@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 import * as adminController from "../controllers/adminController.js";
 import * as adminModulesController from "../controllers/adminModulesController.js";
 import * as planificacionController from "../controllers/planificacionController.js";
+import * as observabilityController from "../controllers/observabilityController.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth);
@@ -50,3 +51,9 @@ adminRouter.post(
 );
 
 adminRouter.get("/auditoria", adminModulesController.getAuditoria);
+
+adminRouter.get(
+  "/observabilidad",
+  requireRole(["admin", "operador"]),
+  observabilityController.getObservability,
+);

@@ -77,6 +77,8 @@ http://localhost:5173 → `admin@tesis.local` / `admin123`
 | 3 | Planificación | Aplicar franjas a horarios |
 | 4 | Turnos | Ver turnos del día |
 | 5 | Dashboard | Gráficos y auditoría |
+| 6 | Actividad | Métricas, logs y workflows n8n |
+| 7 | Telegram | `cancelar turno` cancela reserva; `recordatorios-turnos.json` opcional |
 
 ## 5. API bot (PowerShell)
 

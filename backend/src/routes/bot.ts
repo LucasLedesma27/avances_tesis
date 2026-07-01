@@ -14,7 +14,10 @@ import * as historialService from "../services/historialService.js";
 import * as planificacionService from "../services/planificacionService.js";
 import { AppError } from "../lib/errors.js";
 import { parseTimeString } from "../lib/time.js";
+import { formatIsoDate } from "../lib/fechas.js";
+import { formatTimeUtc } from "../lib/time.js";
 import * as turnoService from "../services/turnoService.js";
+import { createWorkflowEvent } from "../controllers/observabilityController.js";
 
 /**
  * API 1:1 con los nodos Postgres del workflow TurnoBot - Base SQL.
@@ -22,6 +25,8 @@ import * as turnoService from "../services/turnoService.js";
  */
 export const botRouter = Router();
 botRouter.use(requireN8nKey);
+
+botRouter.post("/observability/workflow-event", createWorkflowEvent);
 
 const telegramIdParam = z.coerce.bigint();
 
@@ -154,6 +159,37 @@ botRouter.get("/turnos/mis-turnos/:telegramId", async (req, res) => {
   const telegramId = telegramIdParam.parse(req.params.telegramId);
   const turnos = await turnoService.listMisTurnos(telegramId);
   res.json(turnos.map(mapTurnoListItem));
+});
+
+// Cancelar turno reservado (próximo o por id)
+botRouter.post("/turnos/cancelar-reserva", async (req, res) => {
+  const body = z
+    .object({
+      telegramId: z.union([z.string(), z.number()]),
+      turnoId: z.coerce.number().int().positive().optional(),
+    })
+    .parse(req.body);
+
+  const turno = await turnoService.cancelarTurnoReservado(
+    BigInt(body.telegramId),
+    body.turnoId,
+  );
+  res.json(mapTurno(turno));
+});
+
+// Recordatorios: turnos en las próximas N horas
+botRouter.get("/recordatorios/pendientes", async (req, res) => {
+  const horas = z.coerce.number().int().min(1).max(72).parse(req.query.horas ?? 24);
+  const turnos = await turnoService.listTurnosParaRecordatorio(horas);
+  res.json(
+    turnos.map((t) => ({
+      id: t.id,
+      telegramId: t.usuario.telegramId.toString(),
+      nombre: t.usuario.nombre,
+      fecha: formatIsoDate(t.fecha),
+      hora: formatTimeUtc(t.hora),
+    })),
+  );
 });
 
 // PG - Historial *

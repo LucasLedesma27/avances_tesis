@@ -57,4 +57,34 @@ export const turnoRepository = {
       orderBy: [{ fecha: "asc" }, { hora: "asc" }],
       take,
     }),
+
+  listReservadosFuturosByTelegram: (telegramId: bigint) =>
+    prisma.turno.findMany({
+      where: {
+        usuario: { telegramId },
+        estado: "reservado",
+      },
+      include: { usuario: true },
+      orderBy: [{ fecha: "asc" }, { hora: "asc" }],
+    }),
+
+  findReservadoByIdForTelegram: (id: number, telegramId: bigint) =>
+    prisma.turno.findFirst({
+      where: {
+        id,
+        estado: "reservado",
+        usuario: { telegramId },
+      },
+      include: { usuario: true },
+    }),
+
+  listReservadosEnVentana: (desde: Date, hasta: Date) =>
+    prisma.turno.findMany({
+      where: {
+        estado: "reservado",
+        fecha: { gte: desde, lte: hasta },
+      },
+      include: { usuario: true },
+      orderBy: [{ fecha: "asc" }, { hora: "asc" }],
+    }),
 };

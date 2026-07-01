@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "lint": "tsc --noEmit --pretty false",
+    "test": "npm run lint",
     "build": "tsc",
     "start": "node dist/index.js",
     "db:generate": "prisma generate",

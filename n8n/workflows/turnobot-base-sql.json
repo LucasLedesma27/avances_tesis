@@ -539,6 +539,84 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cancelar-turno-reserva",
+              "leftValue": "={{ $('Normalizar Entrada').item.json.mensaje_lower }}",
+              "rightValue": "cancelar turno",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1120, -160],
+      "id": "a1b2c3d4-cancel-turno-if",
+      "name": "Es Cancelar Turno?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.BACKEND_URL || 'http://host.docker.internal:3000') + '/api/bot/turnos/cancelar-reserva' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-api-key",
+              "value": "={{ $env.N8N_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ telegramId: $('Normalizar Entrada').item.json.telegram_id }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1360, -240],
+      "id": "a1b2c3d4-cancel-turno-api",
+      "name": "API - Cancelar Turno Reserva"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
+        "text": "=✅ Listo. Cancelé tu turno del {{ $json.fecha }} a las {{ $json.hora }}.\n\nPodés reservar otro escribiendo: turno",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1600, -240],
+      "id": "a1b2c3d4-msg-turno-cancelado",
+      "name": "Mensaje Turno Cancelado",
+      "webhookId": "cancel-turno-ok-webhook",
+      "credentials": {
+        "telegramApi": {
+          "id": "O6BlvJJ3HsQsRZj1",
+          "name": "Telegram TurnoBot"
+        }
+      }
+    },
+    {
+      "parameters": {
         "chatId": "={{ $('Normalizar Entrada').item.json.telegram_id }}",
         "text": "Perfecto. Cancelé la operación actual. Si querés empezar de nuevo, escribí: turno",
         "additionalFields": {}
@@ -1436,6 +1514,35 @@
         ]
       ]
     },
+    "Es Cancelar Turno?": {
+      "main": [
+        [
+          {
+            "node": "API - Cancelar Turno Reserva",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Es Cancelar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "API - Cancelar Turno Reserva": {
+      "main": [
+        [
+          {
+            "node": "Mensaje Turno Cancelado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Es Mi Turno?": {
       "main": [
         [
@@ -1502,7 +1609,7 @@
       "main": [
         [
           {
-            "node": "Es Cancelar?",
+            "node": "Es Cancelar Turno?",
             "type": "main",
             "index": 0
           }

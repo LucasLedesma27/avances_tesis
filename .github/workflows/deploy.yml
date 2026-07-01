@@ -1,0 +1,58 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    branches:
+      - main
+      - master
+    types:
+      - completed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Trigger cloud deploy
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: Trigger Render backend deploy
+        if: vars.ENABLE_RENDER_DEPLOY == 'true'
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK_URL"
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Trigger Vercel frontend deploy
+        if: vars.ENABLE_VERCEL_DEPLOY == 'true'
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$VERCEL_DEPLOY_HOOK_URL"
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+
+      - name: Trigger Railway backend deploy
+        if: vars.ENABLE_RAILWAY_DEPLOY == 'true'
+        env:
+          RAILWAY_DEPLOY_HOOK_URL: ${{ secrets.RAILWAY_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$RAILWAY_DEPLOY_HOOK_URL"
+          curl -fsS -X POST "$RAILWAY_DEPLOY_HOOK_URL"
+
+      - name: Deployment summary
+        run: |
+          echo "Deploy hooks executed for enabled providers."
+          echo "Enable providers with repository variables:"
+          echo "- ENABLE_RENDER_DEPLOY=true"
+          echo "- ENABLE_VERCEL_DEPLOY=true"
+          echo "- ENABLE_RAILWAY_DEPLOY=true"
+
